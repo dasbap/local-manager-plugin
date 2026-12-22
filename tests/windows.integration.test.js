@@ -55,9 +55,14 @@ test("accepts any accessible working directory", async () => {
 test("Node can capture the PowerShell native process exit code directly", async () => {
   const script = [
     "$ErrorActionPreference = 'Stop'",
+    "$Error.Clear()",
     "$global:LASTEXITCODE = 0",
     'node.exe -e "console.log(123);process.exit(7)"',
-    "exit $LASTEXITCODE"
+    "$commandExitCode = $LASTEXITCODE",
+    "$commandSucceeded = $?",
+    "$commandHadErrors = $Error.Count -gt 0",
+    "$code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
+    "exit $code"
   ].join("\r\n");
   const encoded = Buffer.from(script, "utf16le").toString("base64");
   const result = await new Promise((resolve, reject) => {
