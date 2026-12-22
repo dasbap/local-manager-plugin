@@ -70,5 +70,15 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path 'C:\Program Files\Rain Frontier' | Out-Null
 
+      - name: Verify native PowerShell exit code
+        shell: powershell
+        run: |
+          node.exe -e "process.exit(7)"
+          $nativeExitCode = $LASTEXITCODE
+          Write-Host "DIRECT_LASTEXITCODE=$nativeExitCode"
+          if ($nativeExitCode -ne 7) {
+            throw "Expected LASTEXITCODE=7, received $nativeExitCode"
+          }
+
       - name: Run Windows integration tests
         run: npm run test:windows
