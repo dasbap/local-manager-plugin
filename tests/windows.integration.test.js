@@ -58,7 +58,7 @@ test("Node can capture the PowerShell native process exit code directly", async 
     "$global:LASTEXITCODE = 0",
     'node.exe -e "console.log(123);process.exit(7)"',
     "exit $LASTEXITCODE"
-  ].join("\\r\\n");
+  ].join("\r\n");
   const encoded = Buffer.from(script, "utf16le").toString("base64");
   const result = await new Promise((resolve, reject) => {
     const child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], {
