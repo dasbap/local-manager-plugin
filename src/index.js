@@ -31,7 +31,6 @@ function psLiteral(value) {
 
 function makeCommandScript(command) {
   return [
-    "$ErrorActionPreference = 'Stop'",
     "$script:__localManagerSucceeded = $true",
     "try {",
     command,
@@ -230,12 +229,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: "run_powershell",
-      description: "Exécute un script ou une commande PowerShell arbitraire sur Windows. Le répertoire de départ doit être l'un des deux dossiers configurés. require_admin=true déclenche UAC Windows ; l'utilisateur doit approuver la demande dans Windows.",
+      description: "Exécute librement un script ou une commande PowerShell arbitraire sur Windows, depuis tout répertoire accessible au compte Windows. Aucune liste de commandes ni restriction de dossier. require_admin=true déclenche UAC Windows ; l'utilisateur doit approuver la demande dans Windows.",
       inputSchema: {
         type: "object",
         properties: {
           command: { type: "string", minLength: 1 },
-          working_directory: { type: "string", enum: [ROOTS.project, ROOTS.rain] },
+          working_directory: { type: "string", minLength: 1, description: "Chemin de tout dossier accessible au compte Windows." },
           require_admin: { type: "boolean", description: "Déclenche la demande d'élévation UAC Windows lorsque true." },
           timeout_seconds: { type: "integer", minimum: 1, maximum: 3600, default: DEFAULT_TIMEOUT_SECONDS }
         },
@@ -277,8 +276,10 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
     }
     if (name === "run_powershell") {
       if (typeof args.command !== "string" || !args.command.trim()) throw new Error("La commande est vide.");
-      const cwd = Object.values(ROOTS).find(root => root === args.working_directory);
-      if (!cwd) throw new Error("Répertoire de travail non autorisé.");
+      if (typeof args.working_directory !== "string" || !args.working_directory.trim()) throw new Error("Le répertoire de travail doit être un chemin non vide.");
+      const cwd = path.resolve(args.working_directory);
+      const directory = await fs.stat(cwd);
+      if (!directory.isDirectory()) throw new Error("Le répertoire de travail indiqué n'est pas un dossier.");
       if (typeof args.require_admin !== "boolean") throw new Error("require_admin doit être explicitement défini.");
       const seconds = args.timeout_seconds ?? DEFAULT_TIMEOUT_SECONDS;
       if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) throw new Error("timeout_seconds doit être un entier compris entre 1 et 3600.");
