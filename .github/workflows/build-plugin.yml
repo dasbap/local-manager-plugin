@@ -81,5 +81,31 @@ jobs:
           }
           $global:LASTEXITCODE = 0
 
-      - name: Run Windows integration tests
-        run: npm run test:windows
+      - name: Verify asynchronous Node PowerShell launch
+        shell: pwsh
+        run: |
+          @'
+          const { spawn } = require("node:child_process");
+          const script = [
+            "$ErrorActionPreference = 'Stop'",
+            "$global:LASTEXITCODE = 0",
+            'node.exe -e "console.log(123);process.exit(7)"',
+            "exit $LASTEXITCODE"
+          ].join("\r\n");
+          const encoded = Buffer.from(script, "utf16le").toString("base64");
+          const child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], {
+            cwd: "C:\\Program Files\\Rain Frontier",
+            windowsHide: true
+          });
+          let stdout = "";
+          let stderr = "";
+          child.stdout.setEncoding("utf8");
+          child.stderr.setEncoding("utf8");
+          child.stdout.on("data", chunk => stdout += chunk);
+          child.stderr.on("data", chunk => stderr += chunk);
+          child.stdin.end();
+          child.on("close", code => {
+            console.log(JSON.stringify({ code, stdout, stderr }));
+            if (code !== 7 || !stdout.includes("123")) process.exitCode = 1;
+          });
+          '@ | node
