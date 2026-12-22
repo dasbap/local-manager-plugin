@@ -15,7 +15,7 @@ Les commandes PowerShell sont libres. Le dossier sélectionné est le répertoir
 - `list_processes` : liste les processus Rain Frontier et Monster Hunter Frontier.
 - `run_powershell` : exécute un script PowerShell arbitraire.
 
-Pour une commande élevée, l'appel doit utiliser `require_admin=true`. Le serveur déclenche alors la boîte UAC Windows. L'utilisateur doit également confirmer l'opération dans la conversation avant l'appel. UAC ne peut pas être contourné par le plugin.
+Pour une commande élevée, l'appel doit utiliser `require_admin=true`. Le serveur déclenche alors la boîte UAC Windows. L'utilisateur doit également confirmer l'opération dans la conversation avant l'appel. UAC ne peut pas être contourné par le plugin. Le délai `timeout_seconds` s'applique à l'exécution élevée après validation UAC ; le temps passé à attendre la réponse UAC n'est pas comptabilisé. Les sorties sont limitées à 2 Mio par flux.
 
 ## Prérequis
 
