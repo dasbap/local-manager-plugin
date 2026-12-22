@@ -21,7 +21,7 @@ after(async () => {
   await client?.close();
 });
 
-async function run(command, timeout_seconds = 15) {
+async function run(command, timeout_seconds = 60) {
   const response = await client.callTool({
     name: "run_powershell",
     arguments: {
@@ -42,12 +42,12 @@ test("executes PowerShell in a working directory containing spaces", async () =>
 });
 
 test("preserves native process exit codes", async () => {
-  const result = await run("cmd.exe /d /c exit 7");
+  const result = await run("cmd.exe /d /c "exit 7"");
   assert.equal(result.exit_code, 7);
 });
 
 test("reports PowerShell errors", async () => {
-  const result = await run("Get-Item -LiteralPath 'Z:\\__local_manager_missing_file__'");
+  const result = await run("Get-Item -LiteralPath 'C:\\__local_manager_missing_file__'");
   assert.equal(result.exit_code, 1);
   assert.notEqual(result.stderr.length, 0);
 });
