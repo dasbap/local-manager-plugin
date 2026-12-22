@@ -52,6 +52,11 @@ test("accepts any accessible working directory", async () => {
 });
 
 test("does not report a failed native process as successful", async () => {
+  const result = await run('node.exe -e "process.exit(7)"');
+  assert.equal(result.exit_code, 7, JSON.stringify(result));
+});
+
+test("preserves native exit codes when the executable path is absolute", async () => {
   const result = await run(`& '${process.execPath}' -e "process.exit(7)"`);
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
