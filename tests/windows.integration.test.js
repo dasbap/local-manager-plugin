@@ -43,7 +43,7 @@ test("executes PowerShell in a working directory containing spaces", async () =>
 
 test("does not report a failed native process as successful", async () => {
   const result = await run('node.exe -e "process.exit(7)"');
-  assert.equal(result.exit_code, 7);
+  assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 
 test("preserves explicit PowerShell exit codes", async () => {
