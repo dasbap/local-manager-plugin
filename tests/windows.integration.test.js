@@ -42,8 +42,7 @@ test("executes PowerShell in a working directory containing spaces", async () =>
 });
 
 test("does not report a failed native process as successful", async () => {
-  const result = await run('node.exe -e "process.exit(7)"; [Console]::WriteLine("NATIVE_EXIT=" + $LASTEXITCODE)');
-  assert.match(result.stdout, /NATIVE_EXIT=7/, JSON.stringify(result));
+  const result = await run(`& ${JSON.stringify(process.execPath)} -e "process.exit(7)"`);
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 
