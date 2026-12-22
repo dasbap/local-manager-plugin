@@ -36,7 +36,7 @@ function makeCommandScript(command) {
     "try {",
     command,
     "  $script:__localManagerSucceeded = $?",
-    "  $code = if ($null -ne $global:LASTEXITCODE) { $global:LASTEXITCODE } elseif (-not $script:__localManagerSucceeded) { 1 } else { 0 }",
+    "  $code = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } elseif (-not $script:__localManagerSucceeded) { 1 } else { 0 }",
     "  exit $code",
     "} catch {",
     "  [Console]::Error.WriteLine($_.ToString())",
