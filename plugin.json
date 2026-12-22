@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "local-manager-plugin",
   "version": "1.0.1",
-  "description": "Contrôle local de PowerShell, des fichiers et des processus Windows pour le projet mhfzz-overlay et Rain Frontier.",
+  "description": "Exécution PowerShell sans restriction artificielle de commandes ni de répertoire, dans les limites des permissions Windows.",
   "repository": "https://github.com/dasbap/local-manager-plugin",
   "license": "MIT",
   "author": {
@@ -21,7 +21,7 @@
       "interface": {
         "displayName": "Local Manager",
         "shortDescription": "PowerShell local et contrôle des processus Windows",
-        "longDescription": "Exécute des commandes PowerShell sur la machine locale, inspecte et pilote les processus Windows, et travaille dans les dossiers mhfzz-overlay et Rain Frontier. Les opérations élevées déclenchent la boîte UAC Windows après confirmation explicite dans la conversation.",
+        "longDescription": "Exécute librement des commandes et scripts PowerShell dans tout répertoire accessible au compte Windows. Inspecte les processus Windows. Les opérations élevées déclenchent la boîte UAC Windows.",
         "developerName": "dasbap",
         "category": "Developer Tools",
         "capabilities": [
