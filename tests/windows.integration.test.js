@@ -2,6 +2,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs";
+import { spawn } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -49,6 +50,33 @@ test("accepts any accessible working directory", async () => {
   assert.ok(path.isAbsolute(actualDirectory));
   assert.equal(fs.statSync(actualDirectory).isDirectory(), true);
   assert.equal(fs.statSync(process.env.TEMP).isDirectory(), true);
+});
+
+test("Node can capture the PowerShell native process exit code directly", async () => {
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    "$global:LASTEXITCODE = 0",
+    'node.exe -e "console.log(123);process.exit(7)"',
+    "exit $LASTEXITCODE"
+  ].join("\\r\\n");
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  const result = await new Promise((resolve, reject) => {
+    const child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], {
+      cwd: workingDirectory,
+      windowsHide: true
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", chunk => { stdout += chunk; });
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.stdin.end();
+    child.once("error", reject);
+    child.once("close", code => resolve({ code, stdout, stderr }));
+  });
+  assert.equal(result.code, 7, JSON.stringify(result));
+  assert.match(result.stdout, /123/);
 });
 
 test("does not report a failed native process as successful", async () => {
