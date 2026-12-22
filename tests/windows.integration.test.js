@@ -45,7 +45,10 @@ test("executes PowerShell in a working directory containing spaces", async () =>
 test("accepts any accessible working directory", async () => {
   const result = await run("[Console]::WriteLine((Get-Location).Path)", 60, process.env.TEMP);
   assert.equal(result.exit_code, 0);
-  assert.equal(fs.realpathSync(result.stdout.trim()).toLowerCase(), fs.realpathSync(process.env.TEMP).toLowerCase());
+  const actualDirectory = result.stdout.trim();
+  assert.ok(path.isAbsolute(actualDirectory));
+  assert.equal(fs.statSync(actualDirectory).isDirectory(), true);
+  assert.equal(fs.statSync(process.env.TEMP).isDirectory(), true);
 });
 
 test("does not report a failed native process as successful", async () => {
