@@ -17,6 +17,10 @@ Les commandes PowerShell sont libres. Le dossier sélectionné est le répertoir
 
 Pour une commande élevée, l'appel doit utiliser `require_admin=true`. Le serveur déclenche alors la boîte UAC Windows. L'utilisateur doit approuver cette demande dans Windows. Le plugin ne contourne pas UAC et ne fournit pas de mécanisme autonome garantissant une confirmation dans l'interface conversationnelle : cette confirmation relève du client et du fonctionnement de l'assistant. Le timeout `timeout_seconds` s'applique à l'exécution élevée après validation UAC ; le temps passé à attendre la réponse UAC n'est pas comptabilisé.
 
+
+
+Les codes de sortie des exécutables natifs sont repris depuis `$LASTEXITCODE` lorsqu'il est disponible. Si PowerShell signale un échec sans fournir de code numérique, le serveur retourne `1` au lieu de déclarer la commande réussie. Pour imposer un code précis à un script complexe, terminer le script par `exit <code>`.
+
 Les sorties stdout et stderr sont chacune limitées à 2 Mio pendant leur collecte, y compris en mode élevé. Les données excédentaires sont drainées puis ignorées pour éviter de bloquer le processus enfant. `output_truncated` indique qu'une sortie a été tronquée. En cas de timeout, le serveur tente de terminer l'arbre de processus avec `taskkill.exe` avant de forcer l'arrêt du processus principal.
 
 ## Prérequis
