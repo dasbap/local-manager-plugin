@@ -56,6 +56,17 @@ test("does not report a failed native process as successful", async () => {
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 
+test("captures native command output", async () => {
+  const result = await run('cmd.exe /c "echo NATIVE_OUTPUT"');
+  assert.equal(result.exit_code, 0, JSON.stringify(result));
+  assert.match(result.stdout, /NATIVE_OUTPUT/);
+});
+
+test("captures native command exit codes from cmd.exe", async () => {
+  const result = await run('cmd.exe /c "exit 7"');
+  assert.equal(result.exit_code, 7, JSON.stringify(result));
+});
+
 test("preserves explicit PowerShell exit codes", async () => {
   const result = await run("exit 42");
   assert.equal(result.exit_code, 42);
