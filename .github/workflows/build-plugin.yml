@@ -1,0 +1,48 @@
+name: Build plugin ZIP
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build MCP server
+        run: npm run build
+
+      - name: Assemble plugin package
+        shell: bash
+        run: |
+          mkdir -p package
+          cp plugin.json mcp.json README.md package/
+          cp -R skills package/skills
+          mkdir -p package/dist
+          cp dist/index.js package/dist/index.js
+          cd package
+          zip -r ../local-manager-plugin.zip .
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-manager-plugin
+          path: local-manager-plugin.zip
+          if-no-files-found: error
+          retention-days: 30
