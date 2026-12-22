@@ -81,33 +81,5 @@ jobs:
           }
           $global:LASTEXITCODE = 0
 
-      - name: Reproduce Node PowerShell process launch
-        shell: pwsh
-        run: |
-          @'
-          const { spawnSync } = require("node:child_process");
-          const script = [
-            "$ErrorActionPreference = 'Stop'",
-            "$Error.Clear()",
-            "$global:LASTEXITCODE = 0",
-            "try {",
-            'node.exe -e "console.log(123);process.exit(7)"',
-            "  $commandExitCode = $LASTEXITCODE",
-            '  [Console]::WriteLine("CAPTURED=" + $commandExitCode)',
-            "  exit $commandExitCode",
-            "} catch {",
-            "  [Console]::Error.WriteLine($_.ToString())",
-            "  exit 1",
-            "}"
-          ].join("\r\n");
-          const encoded = Buffer.from(script, "utf16le").toString("base64");
-          const result = spawnSync("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], {
-            cwd: "C:\\Program Files\\Rain Frontier",
-            encoding: "utf8",
-            windowsHide: true
-          });
-          console.log(JSON.stringify({ status: result.status, stdout: result.stdout, stderr: result.stderr, error: result.error?.message }));
-          if (result.status !== 7) process.exitCode = 1;
-          '@ | node
       - name: Run Windows integration tests
         run: npm run test:windows
