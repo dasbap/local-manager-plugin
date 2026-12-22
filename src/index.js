@@ -32,11 +32,13 @@ function psLiteral(value) {
 function makeCommandScript(command) {
   return [
     "$ErrorActionPreference = 'Stop'",
+    "$Error.Clear()",
     "try {",
     command,
     "  $commandSucceeded = $?",
     "  $commandExitCode = $LASTEXITCODE",
-    "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif (-not $commandSucceeded) { 1 } else { 0 }",
+    "  $commandHadErrors = $Error.Count -gt 0",
+    "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
     "  exit $code",
     "} catch {",
     "  [Console]::Error.WriteLine($_.ToString())",
