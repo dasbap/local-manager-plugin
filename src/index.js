@@ -34,12 +34,17 @@ function makeCommandScript(command) {
     "$ErrorActionPreference = 'Stop'",
     "$Error.Clear()",
     "$global:LASTEXITCODE = 0",
+    "try {",
     command,
-    "$commandExitCode = $LASTEXITCODE",
-    "$commandSucceeded = $?",
-    "$commandHadErrors = $Error.Count -gt 0",
-    "$code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
-    "exit $code"
+    "  $commandExitCode = $LASTEXITCODE",
+    "  $commandSucceeded = $?",
+    "  $commandHadErrors = $Error.Count -gt 0",
+    "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
+    "  exit $code",
+    "} catch {",
+    "  [Console]::Error.WriteLine($_.ToString())",
+    "  exit 1",
+    "}"
   ].join("\r\n");
 }
 
@@ -87,7 +92,6 @@ function runProcess(command, args, cwd, timeoutMs) {
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", chunk => { stdout = collect(stdout, chunk); });
     child.stderr.on("data", chunk => { stderr = collect(stderr, chunk); });
-    child.stdin.end();
     child.on("error", error => {
       if (settled) return;
       settled = true;
@@ -283,7 +287,7 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
       const seconds = args.timeout_seconds ?? DEFAULT_TIMEOUT_SECONDS;
       if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) throw new Error("timeout_seconds doit être un entier compris entre 1 et 3600.");
       const result = await execute(args.command, cwd, args.require_admin, seconds * 1000);
-      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], isError: result.exit_code !== 0 };
     }
     throw new Error("Outil inconnu.");
   } catch (error) {
