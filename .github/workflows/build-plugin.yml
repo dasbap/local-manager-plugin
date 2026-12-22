@@ -81,5 +81,24 @@ jobs:
           }
           $global:LASTEXITCODE = 0
 
+      - name: Verify native exit code from configured working directory
+        shell: powershell
+        run: |
+          Set-Location 'C:\Program Files\Rain Frontier'
+          $ErrorActionPreference = 'Stop'
+          $Error.Clear()
+          $global:LASTEXITCODE = 0
+          try {
+            node.exe -e "process.exit(7)"
+            $commandExitCode = $LASTEXITCODE
+            Write-Host "CONFIGURED_CWD_LASTEXITCODE=$commandExitCode"
+            if ($commandExitCode -ne 7) {
+              throw "Expected configured cwd exit code 7, received $commandExitCode"
+            }
+          } catch {
+            [Console]::Error.WriteLine($_.ToString())
+            throw
+          }
+
       - name: Run Windows integration tests
         run: npm run test:windows
