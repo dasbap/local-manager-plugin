@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import fs from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -44,11 +45,11 @@ test("executes PowerShell in a working directory containing spaces", async () =>
 test("accepts any accessible working directory", async () => {
   const result = await run("[Console]::WriteLine((Get-Location).Path)", 60, process.env.TEMP);
   assert.equal(result.exit_code, 0);
-  assert.equal(result.stdout.trim().toLowerCase(), process.env.TEMP.toLowerCase());
+  assert.equal(fs.realpathSync(result.stdout.trim()).toLowerCase(), fs.realpathSync(process.env.TEMP).toLowerCase());
 });
 
 test("does not report a failed native process as successful", async () => {
-  const result = await run(`& ${JSON.stringify(process.execPath)} -e "process.exit(7)"`);
+  const result = await run(`& '${process.execPath}' -e "process.exit(7)"`);
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 
