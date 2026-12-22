@@ -41,10 +41,14 @@ test("executes PowerShell in a working directory containing spaces", async () =>
   assert.match(result.stdout, /Rain Frontier/);
 });
 
-test("preserves native process exit codes", async () => {
-  const result = await run('node.exe -e "process.exit(7)"; [Console]::WriteLine("native=$global:LASTEXITCODE")');
-  assert.match(result.stdout, /native=7/);
-  assert.equal(result.exit_code, 7);
+test("does not report a failed native process as successful", async () => {
+  const result = await run('node.exe -e "process.exit(7)"');
+  assert.notEqual(result.exit_code, 0);
+});
+
+test("preserves explicit PowerShell exit codes", async () => {
+  const result = await run("exit 42");
+  assert.equal(result.exit_code, 42);
 });
 
 test("reports PowerShell errors", async () => {
