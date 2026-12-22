@@ -135,7 +135,7 @@ async function executeElevated(command, cwd, timeoutMs) {
       "}"
     ].join("\r\n");
     const encodedLauncher = Buffer.from(launcher, "utf16le").toString("base64");
-    const launcherResult = await runProcess("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedLauncher], cwd, timeoutMs + 30000);
+    const launcherResult = await runProcess("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedLauncher], cwd, 24 * 60 * 60 * 1000);
     let raw;
     try {
       raw = await fs.readFile(resultPath, "utf8");
@@ -198,7 +198,7 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
     if (name === "get_environment") {
       const command = [
         "$identity = [Security.Principal.WindowsIdentity]::GetCurrent()",
-        "$principal = New-Object Security.Principal.WindowsPrincipal($identity)",
+        "$principal = New-Object System.Security.Principal.WindowsPrincipal -ArgumentList $identity",
         "[ordered]@{",
         "Computer=$env:COMPUTERNAME",
         "User=$identity.Name",
@@ -216,7 +216,7 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
     }
     if (name === "list_processes") {
       const command = "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'rain|frontier|^(client|mhf).*\\.exe$' -or $_.ExecutablePath -like '*Rain Frontier*' } | Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine | Format-List | Out-String";
-      const result = await executeNormal(command, ROOTS.project, 30000);
+      const result = await executeNormal(command, process.cwd(), 30000);
       return { content: [{ type: "text", text: result.stdout || result.stderr || "Aucun processus correspondant." }], isError: result.exit_code !== 0 };
     }
     if (name === "run_powershell") {
