@@ -46,6 +46,7 @@ function makeCommandScript(command) {
 function runProcess(command, args, cwd, timeoutMs) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, windowsHide: true });
+    child.stdin.end();
     let stdout = "";
     let stderr = "";
     let outputTruncated = false;
