@@ -283,7 +283,7 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
       const seconds = args.timeout_seconds ?? DEFAULT_TIMEOUT_SECONDS;
       if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) throw new Error("timeout_seconds doit être un entier compris entre 1 et 3600.");
       const result = await execute(args.command, cwd, args.require_admin, seconds * 1000);
-      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], isError: result.exit_code !== 0 };
+      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
     }
     throw new Error("Outil inconnu.");
   } catch (error) {
