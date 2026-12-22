@@ -42,9 +42,9 @@ test("executes PowerShell in a working directory containing spaces", async () =>
 });
 
 test("preserves native process exit codes", async () => {
-  const result = await run('cmd.exe /d /c "exit 7"; [Console]::WriteLine("native=$global:LASTEXITCODE"); exit 42');
+  const result = await run('node.exe -e "process.exit(7)"; [Console]::WriteLine("native=$global:LASTEXITCODE")');
   assert.match(result.stdout, /native=7/);
-  assert.equal(result.exit_code, 42);
+  assert.equal(result.exit_code, 7);
 });
 
 test("reports PowerShell errors", async () => {
