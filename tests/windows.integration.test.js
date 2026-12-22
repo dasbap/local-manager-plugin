@@ -1,0 +1,67 @@
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const workingDirectory = "C:\\Program Files\\Rain Frontier";
+let client;
+let transport;
+
+before(async () => {
+  transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.resolve("dist/index.js")]
+  });
+  client = new Client({ name: "local-manager-windows-tests", version: "1.0.0" });
+  await client.connect(transport);
+});
+
+after(async () => {
+  await client?.close();
+});
+
+async function run(command, timeout_seconds = 15) {
+  const response = await client.callTool({
+    name: "run_powershell",
+    arguments: {
+      command,
+      working_directory: workingDirectory,
+      require_admin: false,
+      timeout_seconds
+    }
+  });
+  assert.equal(response.isError, false, JSON.stringify(response));
+  const content = response.content.find(item => item.type === "text")?.text;
+  return JSON.parse(content);
+}
+
+test("executes PowerShell in a working directory containing spaces", async () => {
+  const result = await run("[Console]::WriteLine((Get-Location).Path)");
+  assert.equal(result.exit_code, 0);
+  assert.match(result.stdout, /Rain Frontier/);
+});
+
+test("preserves native process exit codes", async () => {
+  const result = await run("cmd.exe /d /c exit 7");
+  assert.equal(result.exit_code, 7);
+});
+
+test("reports PowerShell errors", async () => {
+  const result = await run("Get-Item -LiteralPath 'Z:\\__local_manager_missing_file__'");
+  assert.equal(result.exit_code, 1);
+  assert.notEqual(result.stderr.length, 0);
+});
+
+test("terminates commands that exceed their timeout", async () => {
+  const result = await run("Start-Sleep -Seconds 10", 1);
+  assert.equal(result.timed_out, true);
+  assert.equal(result.exit_code, 124);
+});
+
+test("bounds captured output and reports truncation", async () => {
+  const result = await run("for ($i = 0; $i -lt 100000; $i++) { [Console]::Out.WriteLine('012345678901234567890123456789') }", 30);
+  assert.equal(result.exit_code, 0);
+  assert.equal(result.output_truncated, true);
+  assert.ok(Buffer.byteLength(result.stdout, "utf8") <= 2 * 1024 * 1024);
+});
