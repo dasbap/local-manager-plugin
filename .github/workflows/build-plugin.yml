@@ -79,6 +79,27 @@ jobs:
           if ($nativeExitCode -ne 7) {
             throw "Expected LASTEXITCODE=7, received $nativeExitCode"
           }
+          $global:LASTEXITCODE = 0
+
+      - name: Verify wrapped PowerShell exit code capture
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $Error.Clear()
+          $global:LASTEXITCODE = 0
+          try {
+            $nodePath = (Get-Command node.exe).Source
+            & $nodePath -e "process.exit(7)"
+            $commandExitCode = $LASTEXITCODE
+            Write-Host "WRAPPED_LASTEXITCODE=$commandExitCode"
+            if ($commandExitCode -ne 7) {
+              throw "Expected wrapped LASTEXITCODE=7, received $commandExitCode"
+            }
+          } catch {
+            [Console]::Error.WriteLine($_.ToString())
+            throw
+          }
+          $global:LASTEXITCODE = 0
 
       - name: Run Windows integration tests
         run: npm run test:windows
