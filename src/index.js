@@ -36,7 +36,7 @@ function makeCommandScript(command) {
     "try {",
     command,
     "  $commandSucceeded = $?",
-    "  $commandExitCode = $LASTEXITCODE",
+    "  $commandExitCode = $global:LASTEXITCODE",
     "  $commandHadErrors = $Error.Count -gt 0",
     "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
     "  exit $code",
