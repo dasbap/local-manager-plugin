@@ -113,10 +113,7 @@ function runProcess(command, args, cwd, timeoutMs) {
 }
 
 async function executeNormal(command, cwd, timeoutMs) {
-  const script = makeCommandScript(command);
-  process.stderr.write("LOCAL_MANAGER_COMMAND=" + JSON.stringify(command) + "\\n");
-  process.stderr.write("LOCAL_MANAGER_SCRIPT=" + JSON.stringify(script) + "\\n");
-  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  const encoded = Buffer.from(makeCommandScript(command), "utf16le").toString("base64");
   return {
     ...(await runProcess("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], cwd, timeoutMs)),
     elevated: false
