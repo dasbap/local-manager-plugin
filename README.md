@@ -2,12 +2,10 @@
 
 Plugin local pour ChatGPT Desktop. Il fournit un serveur MCP Node.js qui exécute des commandes PowerShell sur la machine Windows où le plugin est installé.
 
-## Dossiers de travail
+## Exécution PowerShell
 
-- `C:\save\perso\mhfzz-overlay`
-- `C:\Program Files\Rain Frontier`
+Les commandes et scripts PowerShell sont exécutés sans liste blanche ni liste noire. Le répertoire de travail peut être n’importe quel dossier accessible au compte Windows, y compris les chemins absolus, lecteurs réseau et chemins UNC. Les permissions NTFS et les contrôles Windows restent applicables. Les opérations nécessitant des droits administrateur passent par UAC avec `require_admin=true`.
 
-Les commandes PowerShell sont libres. Le dossier sélectionné est le répertoire de départ ; un script peut ensuite utiliser les chemins absolus accessibles au compte Windows.
 
 ## Outils MCP
 
