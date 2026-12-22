@@ -11,7 +11,7 @@
     "test:windows": "node --test tests/windows.integration.test.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.12.1"
+    "@modelcontextprotocol/sdk": "1.32.3"
   },
   "devDependencies": {
     "esbuild": "0.25.0"
