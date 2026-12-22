@@ -45,7 +45,7 @@ function makeCommandScript(command) {
 
 function runProcess(command, args, cwd, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, args, { cwd, windowsHide: true });
     let stdout = "";
     let stderr = "";
     let outputTruncated = false;
@@ -87,6 +87,7 @@ function runProcess(command, args, cwd, timeoutMs) {
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", chunk => { stdout = collect(stdout, chunk); });
     child.stderr.on("data", chunk => { stderr = collect(stderr, chunk); });
+    child.stdin.end();
     child.on("error", error => {
       if (settled) return;
       settled = true;
