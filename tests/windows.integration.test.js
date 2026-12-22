@@ -21,12 +21,12 @@ after(async () => {
   await client?.close();
 });
 
-async function run(command, timeout_seconds = 60) {
+async function run(command, timeout_seconds = 60, cwd = workingDirectory) {
   const response = await client.callTool({
     name: "run_powershell",
     arguments: {
       command,
-      working_directory: workingDirectory,
+      working_directory: cwd,
       require_admin: false,
       timeout_seconds
     }
@@ -39,6 +39,12 @@ test("executes PowerShell in a working directory containing spaces", async () =>
   const result = await run("[Console]::WriteLine((Get-Location).Path)");
   assert.equal(result.exit_code, 0);
   assert.match(result.stdout, /Rain Frontier/);
+});
+
+test("accepts any accessible working directory", async () => {
+  const result = await run("[Console]::WriteLine((Get-Location).Path)", 60, process.env.TEMP);
+  assert.equal(result.exit_code, 0);
+  assert.equal(result.stdout.trim().toLowerCase(), process.env.TEMP.toLowerCase());
 });
 
 test("does not report a failed native process as successful", async () => {
