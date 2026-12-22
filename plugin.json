@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "local-manager-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Contrôle local de PowerShell, des fichiers et des processus Windows pour le projet mhfzz-overlay et Rain Frontier.",
   "repository": "https://github.com/dasbap/local-manager-plugin",
   "license": "MIT",
