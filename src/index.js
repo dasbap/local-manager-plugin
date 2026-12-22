@@ -38,6 +38,7 @@ function makeCommandScript(command) {
     "  $commandSucceeded = $?",
     "  $commandExitCode = $LASTEXITCODE",
     "  $commandHadErrors = $Error.Count -gt 0",
+    "  [Console]::Error.WriteLine(\u0027LOCAL_MANAGER_DIAG last=\u0027 + [string]$LASTEXITCODE + \u0027 captured=\u0027 + [string]$commandExitCode + \u0027 success=\u0027 + [string]$commandSucceeded)",
     "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
     "  exit $code",
     "} catch {",
