@@ -15,7 +15,7 @@ const ROOTS = {
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 const DEFAULT_TIMEOUT_SECONDS = 120;
 
-const server = new Server({ name: "local-manager", version: "1.0.2" }, { capabilities: { tools: {} } });
+const server = new Server({ name: "local-manager", version: "1.0.3" }, { capabilities: { tools: {} } });
 
 function appendLimited(current, chunk) {
   const remaining = MAX_OUTPUT_BYTES - Buffer.byteLength(current, "utf8");
@@ -35,8 +35,9 @@ function makeCommandScript(command) {
     "$script:__localManagerSucceeded = $true",
     "try {",
     command,
-    "  $script:__localManagerSucceeded = $?",
-    "  $code = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } elseif (-not $script:__localManagerSucceeded) { 1 } else { 0 }",
+    "  $commandExitCode = $LASTEXITCODE",
+    "  $commandSucceeded = $?",
+    "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif (-not $commandSucceeded) { 1 } else { 0 }",
     "  exit $code",
     "} catch {",
     "  [Console]::Error.WriteLine($_.ToString())",
