@@ -61,6 +61,12 @@ test("preserves native exit codes when the executable path is absolute", async (
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 
+test("can read a native exit code inside the submitted PowerShell command", async () => {
+  const result = await run('node.exe -e "process.exit(7)"; $nativeExitCode = $LASTEXITCODE; [Console]::WriteLine("OBSERVED_LASTEXITCODE=$nativeExitCode"); exit $nativeExitCode');
+  assert.equal(result.exit_code, 7, JSON.stringify(result));
+  assert.match(result.stdout, /OBSERVED_LASTEXITCODE=7/);
+});
+
 test("preserves explicit PowerShell exit codes", async () => {
   const result = await run("exit 42");
   assert.equal(result.exit_code, 42);
