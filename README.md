@@ -4,8 +4,8 @@ Plugin local pour ChatGPT Desktop. Il fournit un serveur MCP Node.js qui exécut
 
 ## Dossiers de travail
 
-- `C:\\save\\perso\\mhfzz-overlay`
-- `C:\\Program Files\\Rain Frontier`
+- `C:\save\perso\mhfzz-overlay`
+- `C:\Program Files\Rain Frontier`
 
 Les commandes PowerShell sont libres. Le dossier sélectionné est le répertoire de départ ; un script peut ensuite utiliser les chemins absolus accessibles au compte Windows.
 
@@ -15,7 +15,9 @@ Les commandes PowerShell sont libres. Le dossier sélectionné est le répertoir
 - `list_processes` : liste les processus Rain Frontier et Monster Hunter Frontier.
 - `run_powershell` : exécute un script PowerShell arbitraire.
 
-Pour une commande élevée, l'appel doit utiliser `require_admin=true`. Le serveur déclenche alors la boîte UAC Windows. L'utilisateur doit également confirmer l'opération dans la conversation avant l'appel. UAC ne peut pas être contourné par le plugin. Le délai `timeout_seconds` s'applique à l'exécution élevée après validation UAC ; le temps passé à attendre la réponse UAC n'est pas comptabilisé. Les sorties sont limitées à 2 Mio par flux.
+Pour une commande élevée, l'appel doit utiliser `require_admin=true`. Le serveur déclenche alors la boîte UAC Windows. L'utilisateur doit approuver cette demande dans Windows. Le plugin ne contourne pas UAC et ne fournit pas de mécanisme autonome garantissant une confirmation dans l'interface conversationnelle : cette confirmation relève du client et du fonctionnement de l'assistant. Le timeout `timeout_seconds` s'applique à l'exécution élevée après validation UAC ; le temps passé à attendre la réponse UAC n'est pas comptabilisé.
+
+Les sorties stdout et stderr sont chacune limitées à 2 Mio pendant leur collecte, y compris en mode élevé. Les données excédentaires sont drainées puis ignorées pour éviter de bloquer le processus enfant. `output_truncated` indique qu'une sortie a été tronquée. En cas de timeout, le serveur tente de terminer l'arbre de processus avec `taskkill.exe` avant de forcer l'arrêt du processus principal.
 
 ## Prérequis
 
@@ -32,6 +34,19 @@ node dist/index.js
 ```
 
 Le serveur utilise le transport MCP stdio. Ne pas écrire de logs sur stdout.
+
+## Tests Windows
+
+Le workflow GitHub Actions exécute des tests d'intégration sur `windows-latest` : répertoire contenant des espaces, code de sortie natif, erreur PowerShell, timeout et limitation des sorties. Les tests ne déclenchent pas UAC et ne remplacent pas un essai d'élévation sur une machine Windows interactive.
+
+Lancer les tests localement :
+
+```powershell
+npm install
+npm run build
+New-Item -ItemType Directory -Force 'C:\Program Files\Rain Frontier'
+node --test tests/windows.integration.test.js
+```
 
 ## ZIP automatisé
 
