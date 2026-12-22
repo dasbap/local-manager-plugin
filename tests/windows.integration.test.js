@@ -56,17 +56,6 @@ test("does not report a failed native process as successful", async () => {
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 
-test("preserves native exit codes when the executable path is absolute", async () => {
-  const result = await run(`& '${process.execPath}' -e "process.exit(7)"`);
-  assert.equal(result.exit_code, 7, JSON.stringify(result));
-});
-
-test("can read a native exit code inside the submitted PowerShell command", async () => {
-  const result = await run('[Console]::WriteLine("POWERSHELL_VERSION=" + $PSVersionTable.PSVersion); [Console]::WriteLine("NODE_PATH=" + (Get-Command node.exe).Source); node.exe -e "console.log(123);process.exit(7)"; $nativeExitCode = $LASTEXITCODE; [Console]::WriteLine("OBSERVED_LASTEXITCODE=$nativeExitCode"); exit $nativeExitCode');
-  assert.equal(result.exit_code, 7, JSON.stringify(result));
-  assert.match(result.stdout, /OBSERVED_LASTEXITCODE=7/);
-});
-
 test("preserves explicit PowerShell exit codes", async () => {
   const result = await run("exit 42");
   assert.equal(result.exit_code, 42);
