@@ -34,7 +34,7 @@ function makeCommandScript(command) {
     "$ErrorActionPreference = 'Stop'",
     "try {",
     command,
-    "  $code = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }",
+    "  $code = if ($null -ne $global:LASTEXITCODE) { $global:LASTEXITCODE } else { 0 }",
     "  exit $code",
     "} catch {",
     "  [Console]::Error.WriteLine($_.ToString())",
