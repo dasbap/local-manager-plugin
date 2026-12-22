@@ -34,17 +34,12 @@ function makeCommandScript(command) {
     "$ErrorActionPreference = 'Stop'",
     "$Error.Clear()",
     "$global:LASTEXITCODE = 0",
-    "try {",
     command,
-    "  $commandExitCode = $LASTEXITCODE",
-    "  $commandSucceeded = $?",
-    "  $commandHadErrors = $Error.Count -gt 0",
-    "  $code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
-    "  exit $code",
-    "} catch {",
-    "  [Console]::Error.WriteLine($_.ToString())",
-    "  exit 1",
-    "}"
+    "$commandExitCode = $LASTEXITCODE",
+    "$commandSucceeded = $?",
+    "$commandHadErrors = $Error.Count -gt 0",
+    "$code = if ($null -ne $commandExitCode) { [int]$commandExitCode } elseif ($commandHadErrors -or -not $commandSucceeded) { 1 } else { 0 }",
+    "exit $code"
   ].join("\r\n");
 }
 
