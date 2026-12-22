@@ -36,6 +36,7 @@ function makeCommandScript(command) {
     "$global:LASTEXITCODE = 0",
     "try {",
     command,
+    "  [Console]::Error.WriteLine('DEBUG_LASTEXITCODE=' + [string]$LASTEXITCODE)",
     "  $commandExitCode = $LASTEXITCODE",
     "  $commandSucceeded = $?",
     "  $commandHadErrors = $Error.Count -gt 0",
