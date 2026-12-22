@@ -127,7 +127,7 @@ async function executeElevated(command, cwd, timeoutMs) {
     const launcher = [
       "$ErrorActionPreference = 'Stop'",
       "try {",
-      "  $p = Start-Process -FilePath 'powershell.exe' -ArgumentList ('-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ' + [char]34 + " + JSON.stringify(wrapperPath) + " + [char]34) -Verb RunAs -Wait -PassThru",
+      "  $p = Start-Process -FilePath 'powershell.exe' -ArgumentList ('-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ' + [char]34 + " + psLiteral(wrapperPath) + " + [char]34) -Verb RunAs -Wait -PassThru",
       "  exit $p.ExitCode",
       "} catch {",
       "  [Console]::Error.WriteLine($_.Exception.Message)",
