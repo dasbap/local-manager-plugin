@@ -15,7 +15,7 @@ const ROOTS = {
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 const DEFAULT_TIMEOUT_SECONDS = 120;
 
-const server = new Server({ name: "local-manager", version: "1.0.1" }, { capabilities: { tools: {} } });
+const server = new Server({ name: "local-manager", version: "1.0.2" }, { capabilities: { tools: {} } });
 
 function appendLimited(current, chunk) {
   const remaining = MAX_OUTPUT_BYTES - Buffer.byteLength(current, "utf8");
@@ -53,16 +53,37 @@ function runProcess(command, args, cwd, timeoutMs) {
     let outputTruncated = false;
     let timedOut = false;
     let settled = false;
+    let killTimer;
     const collect = (current, chunk) => {
       if (Buffer.byteLength(current, "utf8") + Buffer.byteLength(chunk, "utf8") > MAX_OUTPUT_BYTES) outputTruncated = true;
       return appendLimited(current, chunk);
     };
+    const terminate = async () => {
+      if (!child.pid || settled) {
+        if (!settled) child.kill();
+        return;
+      }
+      await new Promise(resolveKill => {
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(killTimer);
+          resolveKill();
+        };
+        const killer = spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
+        killTimer = setTimeout(() => {
+          killer.kill();
+          finish();
+        }, 10000);
+        killer.once("error", finish);
+        killer.once("close", finish);
+      });
+      if (!settled && child.exitCode === null) child.kill();
+    };
     const timer = setTimeout(() => {
       timedOut = true;
-      if (child.pid) {
-        const killer = spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
-        killer.on("error", () => child.kill());
-      } else child.kill();
+      void terminate();
     }, timeoutMs);
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
@@ -72,13 +93,22 @@ function runProcess(command, args, cwd, timeoutMs) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(killTimer);
       reject(error);
     });
-    child.on("close", code => {
+    child.on("close", (code, signal) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve({ exit_code: timedOut ? 124 : code, stdout, stderr, timed_out: timedOut, output_truncated: outputTruncated });
+      clearTimeout(killTimer);
+      resolve({
+        exit_code: timedOut ? 124 : (Number.isInteger(code) ? code : 1),
+        stdout,
+        stderr,
+        timed_out: timedOut,
+        signal: signal || null,
+        output_truncated: outputTruncated
+      });
     });
   });
 }
@@ -98,6 +128,28 @@ async function executeElevated(command, cwd, timeoutMs) {
   const resultPath = base + "-result.json";
   const wrapperScript = [
     "$ErrorActionPreference = 'Stop'",
+    "$readerType = @'",
+    "using System;",
+    "using System.IO;",
+    "using System.Text;",
+    "using System.Threading.Tasks;",
+    "public static class LocalManagerBoundedReader {",
+    "  public static async Task<Tuple<string, bool>> ReadAsync(Stream stream, int maxBytes) {",
+    "    byte[] buffer = new byte[8192];",
+    "    using (var output = new MemoryStream()) {",
+    "      bool truncated = false;",
+    "      int count;",
+    "      while ((count = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0) {",
+    "        int remaining = maxBytes - (int)output.Length;",
+    "        if (remaining > 0) output.Write(buffer, 0, Math.Min(remaining, count));",
+    "        if (count > remaining) truncated = true;",
+    "      }",
+    "      return Tuple.Create(Encoding.UTF8.GetString(output.ToArray()), truncated);",
+    "    }",
+    "  }",
+    "}",
+    "'@",
+    "Add-Type -TypeDefinition $readerType",
     "$psi = New-Object System.Diagnostics.ProcessStartInfo",
     "$psi.FileName = 'powershell.exe'",
     "$psi.Arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ' + [char]34 + " + psLiteral(commandPath) + " + [char]34",
@@ -108,17 +160,20 @@ async function executeElevated(command, cwd, timeoutMs) {
     "$p = New-Object System.Diagnostics.Process",
     "$p.StartInfo = $psi",
     "$p.Start() | Out-Null",
-    "$stdoutTask = $p.StandardOutput.ReadToEndAsync()",
-    "$stderrTask = $p.StandardError.ReadToEndAsync()",
+    "$stdoutTask = [LocalManagerBoundedReader]::ReadAsync($p.StandardOutput.BaseStream, " + MAX_OUTPUT_BYTES + ")",
+    "$stderrTask = [LocalManagerBoundedReader]::ReadAsync($p.StandardError.BaseStream, " + MAX_OUTPUT_BYTES + ")",
     "$finished = $p.WaitForExit(" + timeoutMs + ")",
     "if (-not $finished) {",
     "  & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null",
-    "  $p.WaitForExit()",
+    "  if (-not $p.WaitForExit(10000)) {",
+    "    $p.Kill()",
+    "    if (-not $p.WaitForExit(5000)) { throw 'Impossible de terminer le processus PowerShell après expiration du délai.' }",
+    "  }",
     "}",
-    "$stdout = $stdoutTask.GetAwaiter().GetResult()",
-    "$stderr = $stderrTask.GetAwaiter().GetResult()",
+    "$stdoutResult = $stdoutTask.GetAwaiter().GetResult()",
+    "$stderrResult = $stderrTask.GetAwaiter().GetResult()",
     "$code = if ($finished) { $p.ExitCode } else { 124 }",
-    "[ordered]@{exit_code=$code;stdout=$stdout;stderr=$stderr;timed_out=(-not $finished)} | ConvertTo-Json -Compress | Set-Content -LiteralPath " + psLiteral(resultPath) + " -Encoding UTF8",
+    "[ordered]@{exit_code=$code;stdout=$stdoutResult.Item1;stderr=$stderrResult.Item1;timed_out=(-not $finished);stdout_truncated=$stdoutResult.Item2;stderr_truncated=$stderrResult.Item2} | ConvertTo-Json -Compress | Set-Content -LiteralPath " + psLiteral(resultPath) + " -Encoding UTF8",
     "exit 0"
   ].join("\r\n");
   try {
@@ -154,12 +209,12 @@ async function executeElevated(command, cwd, timeoutMs) {
     const result = JSON.parse(raw.replace(/^\uFEFF/, ""));
     return {
       exit_code: result.exit_code,
-      stdout: appendLimited("", result.stdout || ""),
-      stderr: appendLimited("", result.stderr || ""),
+      stdout: result.stdout || "",
+      stderr: result.stderr || "",
       elevated: true,
       timed_out: Boolean(result.timed_out),
       cancelled: false,
-      output_truncated: Buffer.byteLength(result.stdout || "", "utf8") > MAX_OUTPUT_BYTES || Buffer.byteLength(result.stderr || "", "utf8") > MAX_OUTPUT_BYTES
+      output_truncated: Boolean(result.stdout_truncated || result.stderr_truncated)
     };
   } finally {
     await Promise.all([fs.rm(commandPath, { force: true }), fs.rm(wrapperPath, { force: true }), fs.rm(resultPath, { force: true })]);
@@ -174,13 +229,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: "run_powershell",
-      description: "Exécute un script ou une commande PowerShell arbitraire sur Windows. Le répertoire de départ doit être l'un des deux dossiers configurés. require_admin=true déclenche UAC Windows.",
+      description: "Exécute un script ou une commande PowerShell arbitraire sur Windows. Le répertoire de départ doit être l'un des deux dossiers configurés. require_admin=true déclenche UAC Windows ; l'utilisateur doit approuver la demande dans Windows.",
       inputSchema: {
         type: "object",
         properties: {
           command: { type: "string", minLength: 1 },
           working_directory: { type: "string", enum: [ROOTS.project, ROOTS.rain] },
-          require_admin: { type: "boolean", description: "true uniquement après confirmation explicite de l'utilisateur dans la conversation." },
+          require_admin: { type: "boolean", description: "Déclenche la demande d'élévation UAC Windows lorsque true." },
           timeout_seconds: { type: "integer", minimum: 1, maximum: 3600, default: DEFAULT_TIMEOUT_SECONDS }
         },
         required: ["command", "working_directory", "require_admin"],
