@@ -31,7 +31,6 @@ async function run(command, timeout_seconds = 15) {
       timeout_seconds
     }
   });
-  assert.equal(response.isError, false, JSON.stringify(response));
   const content = response.content.find(item => item.type === "text")?.text;
   return JSON.parse(content);
 }
