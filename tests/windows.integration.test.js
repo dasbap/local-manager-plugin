@@ -91,7 +91,7 @@ test("keeps PowerShell output around a native command", async () => {
   assert.equal(result.exit_code, 7, JSON.stringify(result));
 });
 test("executes a native command side effect", async () => {
-  const result = await run('$probe = Join-Path $env:TEMP "local-manager-native-probe.txt"; Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue; node.exe -e "require(\'fs\').writeFileSync(\'C:/Windows/Temp/local-manager-native-probe.txt\',\'yes\')"; [Console]::WriteLine("PROBE_EXISTS=" + (Test-Path -LiteralPath $probe)); [Console]::WriteLine("NATIVE_EXIT=$LASTEXITCODE")');
+  const result = await run('$probe = Join-Path $env:TEMP "local-manager-native-probe.txt"; Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue; node.exe -e "require(\'fs\').writeFileSync(process.env.TEMP + \'/local-manager-native-probe.txt\',\'yes\')"; [Console]::WriteLine("PROBE_EXISTS=" + (Test-Path -LiteralPath $probe)); [Console]::WriteLine("NATIVE_EXIT=$LASTEXITCODE")');
   assert.match(result.stdout, /PROBE_EXISTS=True/, JSON.stringify(result));
   assert.equal(result.exit_code, 0, JSON.stringify(result));
 });
