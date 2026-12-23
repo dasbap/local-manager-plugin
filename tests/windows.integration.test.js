@@ -84,6 +84,12 @@ test("Node can capture the PowerShell native process exit code directly", async 
   assert.match(result.stdout, /123/);
 });
 
+test("keeps PowerShell output around a native command", async () => {
+  const result = await run('[Console]::WriteLine("BEFORE_NATIVE"); node.exe -e "console.log(123);process.exit(7)"; [Console]::WriteLine("AFTER_NATIVE=$LASTEXITCODE")');
+  assert.match(result.stdout, /BEFORE_NATIVE/ , JSON.stringify(result));
+  assert.match(result.stdout, /AFTER_NATIVE=7/, JSON.stringify(result));
+  assert.equal(result.exit_code, 7, JSON.stringify(result));
+});
 test("does not report a failed native process as successful", async () => {
   const result = await run('node.exe -e "process.exit(7)"');
   assert.equal(result.exit_code, 7, JSON.stringify(result));
