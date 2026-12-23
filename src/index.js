@@ -50,7 +50,7 @@ function makeCommandScript(command) {
 
 function runProcess(command, args, cwd, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, windowsHide: false });
+    const child = spawn(command, args, { cwd, windowsHide: true });
     let stdout = "";
     let stderr = "";
     let outputTruncated = false;
@@ -119,7 +119,7 @@ function runProcess(command, args, cwd, timeoutMs) {
 async function executeNormal(command, cwd, timeoutMs) {
   const encoded = Buffer.from(makeCommandScript(command), "utf16le").toString("base64");
   return {
-    ...(await runProcess("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], cwd, timeoutMs)),
+    ...(await runProcess("cmd.exe", ["/d", "/s", "/c", "powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + encoded], cwd, timeoutMs)),
     elevated: false
   };
 }
