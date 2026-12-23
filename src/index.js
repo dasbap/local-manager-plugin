@@ -119,7 +119,7 @@ function runProcess(command, args, cwd, timeoutMs) {
 async function executeNormal(command, cwd, timeoutMs) {
   const encoded = Buffer.from(makeCommandScript(command), "utf16le").toString("base64");
   return {
-    ...(await runProcess("pwsh.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], cwd, timeoutMs)),
+    ...(await runProcess("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], cwd, timeoutMs)),
     elevated: false
   };
 }
