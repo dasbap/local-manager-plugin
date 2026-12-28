@@ -36,14 +36,15 @@ jobs:
           cp -R skills package/skills
           mkdir -p package/dist
           cp dist/index.js package/dist/index.js
-          cd package
-          zip -r ../local-manager-plugin.zip .
+          test -f package/plugin.json
+          test -f package/mcp.json
+          test -f package/dist/index.js
 
-      - name: Upload ZIP artifact
+      - name: Upload plugin package
         uses: actions/upload-artifact@v4
         with:
           name: local-manager-plugin
-          path: local-manager-plugin.zip
+          path: package/**
           if-no-files-found: error
           retention-days: 30
 
