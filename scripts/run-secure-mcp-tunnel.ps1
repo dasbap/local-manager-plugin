@@ -7,7 +7,15 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrWhiteSpace($env:CONTROL_PLANE_API_KEY)) {
-    throw "CONTROL_PLANE_API_KEY is missing. Set the runtime key in this PowerShell session."
+    $secureKey = Read-Host "OpenAI tunnel runtime API key" -AsSecureString
+    $keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+    try {
+        $env:CONTROL_PLANE_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
+    }
+    finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
+        $secureKey.Dispose()
+    }
 }
 
 if (-not (Get-Command $TunnelClientCommand -ErrorAction SilentlyContinue)) {
