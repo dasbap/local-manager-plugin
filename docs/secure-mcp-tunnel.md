@@ -21,11 +21,7 @@ npm install
 npm run build
 ```
 
-Set the runtime key in the current PowerShell process. Do not paste it into ChatGPT, a command argument, a repository file, or a screenshot:
-
-```powershell
-$env:CONTROL_PLANE_API_KEY = Read-Host "OpenAI tunnel runtime API key"
-```
+The setup and run scripts prompt for the runtime key using PowerShell's secure input. The key is passed to the child process through the current process environment; it is not written to the profile or repository. Do not paste it into ChatGPT, a command argument, a repository file, or a screenshot.
 
 Run the setup script with the tunnel ID created in OpenAI Platform:
 
@@ -51,7 +47,7 @@ In the same PowerShell session, with `CONTROL_PLANE_API_KEY` still set:
 
 Keep this process running while using the connector. Stop it with Ctrl+C. Only one active tunnel-client instance should use a given tunnel ID for this STDIO server.
 
-To use another PowerShell session, set `CONTROL_PLANE_API_KEY` in that session too. Avoid persisting the key in shell profiles or plaintext files unless you have an approved secrets-management mechanism.
+To use another PowerShell session, run the script there and enter the key again at its secure prompt. Avoid persisting the key in shell profiles or plaintext files.
 
 ## Connect ChatGPT
 
