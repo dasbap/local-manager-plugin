@@ -1,0 +1,20 @@
+﻿{
+  "name": "local-manager",
+  "interface": {
+    "displayName": "Local Manager"
+  },
+  "plugins": [
+    {
+      "name": "local-manager-plugin",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
