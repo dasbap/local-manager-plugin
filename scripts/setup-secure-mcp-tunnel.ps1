@@ -22,7 +22,7 @@ if ([string]::IsNullOrWhiteSpace($env:CONTROL_PLANE_API_KEY)) {
 }
 
 $pluginRoot = Split-Path -Parent $PSScriptRoot
-$serverPath = Join-Path $pluginRoot "dist/index.js"
+$serverPath = [System.IO.Path]::GetFullPath((Join-Path $pluginRoot "dist/index.js"))
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     throw "Node.js was not found in PATH. Install Node.js 20 or newer."
@@ -36,7 +36,10 @@ if (-not (Get-Command $TunnelClientCommand -ErrorAction SilentlyContinue)) {
     throw "tunnel-client was not found. Install it and add it to PATH, or pass -TunnelClientCommand with its full path."
 }
 
-$mcpCommand = 'node "' + $serverPath + '"'
+# tunnel-client parses this command string itself. Forward slashes prevent it
+# from treating Windows path separators as escapes while Node accepts them.
+$serverPathForCommand = $serverPath.Replace('\', '/')
+$mcpCommand = 'node "' + $serverPathForCommand + '"'
 
 & $TunnelClientCommand init --sample sample_mcp_stdio_local --profile $Profile --tunnel-id $TunnelId --mcp-command $mcpCommand
 if ($LASTEXITCODE -ne 0) {
