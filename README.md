@@ -68,9 +68,8 @@ Voir [docs/secure-mcp-tunnel.md](docs/secure-mcp-tunnel.md) pour les prérequis,
 Depuis PowerShell, après avoir installé `tunnel-client` et construit le plugin :
 
 ```powershell
-$env:CONTROL_PLANE_API_KEY = Read-Host "OpenAI tunnel runtime API key"
 .\scripts\setup-secure-mcp-tunnel.ps1 -TunnelId "tunnel_..."
 .\scripts\run-secure-mcp-tunnel.ps1
 ```
 
-Le processus `run-secure-mcp-tunnel.ps1` doit rester actif pendant l'utilisation du connecteur. La clé runtime est fournie via l'environnement et n'est pas enregistrée dans le dépôt. Le serveur `run_powershell` permet l'exécution de scripts PowerShell arbitraires avec les permissions du compte Windows : n'installez ce connecteur que si cet accès est voulu.
+Le processus `run-secure-mcp-tunnel.ps1` doit rester actif pendant l'utilisation du connecteur. Les scripts demandent la clé runtime via une saisie PowerShell masquée et ne l'enregistrent pas dans le dépôt. Le serveur `run_powershell` permet l'exécution de scripts PowerShell arbitraires avec les permissions du compte Windows : n'installez ce connecteur que si cet accès est voulu.
