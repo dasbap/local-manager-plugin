@@ -57,3 +57,20 @@ Chaque push sur `main` et chaque lancement manuel du workflow GitHub Actions con
 ## Installation locale
 
 Décompresser l'archive, puis ajouter le dossier comme plugin local dans ChatGPT Desktop. La configuration MCP lance `node ${PLUGIN_ROOT}/dist/index.js`.
+
+
+## Connexion à ChatGPT via OpenAI Secure MCP Tunnel
+
+Le serveur MCP local peut être exposé à ChatGPT sans ouvrir de port entrant grâce au client officiel OpenAI `tunnel-client`. Le serveur conserve son transport STDIO : `tunnel-client` le lance comme processus enfant.
+
+Voir [docs/secure-mcp-tunnel.md](docs/secure-mcp-tunnel.md) pour les prérequis, la configuration du profil, le démarrage et l'installation du connecteur ChatGPT.
+
+Depuis PowerShell, après avoir installé `tunnel-client` et construit le plugin :
+
+```powershell
+$env:CONTROL_PLANE_API_KEY = Read-Host "OpenAI tunnel runtime API key"
+.\scripts\setup-secure-mcp-tunnel.ps1 -TunnelId "tunnel_..."
+.\scripts\run-secure-mcp-tunnel.ps1
+```
+
+Le processus `run-secure-mcp-tunnel.ps1` doit rester actif pendant l'utilisation du connecteur. La clé runtime est fournie via l'environnement et n'est pas enregistrée dans le dépôt. Le serveur `run_powershell` permet l'exécution de scripts PowerShell arbitraires avec les permissions du compte Windows : n'installez ce connecteur que si cet accès est voulu.
