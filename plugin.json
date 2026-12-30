@@ -24,6 +24,9 @@
         "longDescription": "Exécute librement des commandes et scripts PowerShell dans tout répertoire accessible au compte Windows. Inspecte les processus Windows. Les opérations élevées déclenchent la boîte UAC Windows.",
         "developerName": "dasbap",
         "category": "Developer Tools",
+        "brandColor": "#087E8B",
+        "composerIcon": "./assets/local-manager-icon.svg",
+        "logo": "./assets/local-manager-icon.svg",
         "capabilities": [
           "Local execution"
         ]
