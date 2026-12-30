@@ -34,10 +34,12 @@ jobs:
           mkdir -p package
           cp plugin.json mcp.json README.md package/
           cp -R skills package/skills
+          cp -R assets package/assets
           mkdir -p package/dist
           cp dist/index.js package/dist/index.js
           test -f package/plugin.json
           test -f package/mcp.json
+          test -f package/assets/local-manager-icon.svg
           test -f package/dist/index.js
 
       - name: Upload plugin package
